@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A place in 3D</title>
+<style>
+:root{--paper:#FBF4EA;--ink:#2A2130;--ink2:#706274;--coral:#EE6246;--butter:#FCE9A5;--card:#FFFDF9;--cardtx:#2A2130;--edge:#E6D9CA;--slab:#2A2130;--line:#2A2130;--shadow:#2A2130;--dot:rgba(42,33,48,.13)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--paper)}
+body{position:relative;font-family:Bahnschrift,'Arial Narrow',sans-serif;font-weight:700;font-stretch:75%;color:var(--ink);user-select:none;-webkit-user-select:none}
+.mono{font-family:Consolas,monospace;font-stretch:100%}
+.grid{position:fixed;inset:0;background-image:radial-gradient(var(--dot) 1.6px,transparent 1.8px);background-size:36px 36px}
+.sun{position:absolute;left:610px;top:330px;width:430px;height:430px;border-radius:50%;background:var(--butter)}
+.moon{position:absolute;left:730px;top:410px;width:220px;height:220px;border-radius:50%;background:#E4E0F6;opacity:0}
+#gl{position:fixed;left:0;top:0;width:100%;height:100%;z-index:3;touch-action:none;cursor:grab}
+body.g #gl{cursor:grabbing}
+#ov{position:absolute;left:0;top:0;z-index:5;overflow:visible}
+#back,#stage{position:fixed;left:0;top:0;width:1080px;height:1350px;transform-origin:0 0;pointer-events:none}
+#stage{z-index:5}
+#hud0{position:absolute;left:0;top:0;width:1080px;height:1350px;transition:opacity .45s}
+body.x #hud0{opacity:0}
+.stk{position:absolute;left:56px;top:40px;z-index:6;background:var(--slab);border:2px solid var(--line);color:#FFFDF9;font-size:22px;letter-spacing:1.5px;padding:7px 16px 5px;border-radius:999px}
+.handle{position:absolute;right:56px;top:40px;z-index:6;background:var(--card);border:2px solid var(--edge);color:var(--cardtx);font-size:22px;padding:7px 16px 7px;border-radius:999px}
+.h1{position:absolute;left:56px;top:98px;z-index:6;font-size:100px;line-height:.93;letter-spacing:-.5px;white-space:nowrap}
+.h1 span{display:inline-block}.h1 .c{color:var(--coral)}
+.addr{position:absolute;left:56px;top:300px;z-index:6;height:64px;min-width:230px;display:flex;align-items:center;gap:14px;background:var(--card);color:var(--cardtx);border:2.5px solid var(--line);border-radius:16px;padding:0 12px 0 20px;font-size:32px;box-shadow:6px 6px 0 var(--shadow)}
+.addr i{color:var(--coral);font-style:normal}
+.addr span{white-space:pre}
+.addr u{display:inline-block;width:14px;height:34px;background:var(--coral);margin-left:-6px}
+.addr b{margin-left:auto;background:var(--slab);color:#FFFDF9;font-family:Bahnschrift,'Arial Narrow',sans-serif;font-stretch:75%;font-size:22px;letter-spacing:1.5px;padding:8px 12px 6px;border-radius:9px}
+.tag{position:absolute;z-index:6;display:flex;align-items:center;gap:10px;background:var(--coral);color:#FFFDF9;font-size:26px;letter-spacing:1px;padding:8px 10px 6px 14px;border-radius:12px;box-shadow:4px 4px 0 var(--shadow);white-space:nowrap}
+.tag span{background:#FFFDF9;color:#2A2130;border-radius:7px;padding:3px 8px 1px;font-size:22px}
+.now{position:absolute;left:56px;top:1092px;width:968px;height:86px;z-index:6;background:var(--slab);border:2px solid var(--line);color:#FFFDF9;border-radius:18px;display:flex;align-items:center;padding:0 26px 6px;gap:18px;overflow:hidden}
+.now .lb{font-size:22px;letter-spacing:2px;color:var(--butter);line-height:1.12;white-space:nowrap}
+.now .nm{font-size:44px;line-height:1;padding-top:6px;white-space:nowrap}
+.now .sp{flex:1}
+.now .n{font-size:54px;line-height:1;padding-top:6px;white-space:nowrap}
+.now .of{font-size:22px;color:#CBBFCF;letter-spacing:1px;padding-top:14px;white-space:nowrap}
+.now .bar{position:absolute;left:0;bottom:0;width:100%;height:8px;background:rgba(255,255,255,.14)}
+.now .bar i{display:block;height:100%;background:var(--coral)}
+.now.cta{background:var(--coral);border-color:var(--coral)}
+.now.cta .lb,.now.cta .of{color:#FFFDF9}.now.cta .bar i{background:#FFFDF9}
+.tiles{position:absolute;left:56px;top:1194px;width:968px;display:flex;gap:16px;z-index:6}
+.tile{flex:1;height:92px;background:var(--card);color:var(--cardtx);border:2.5px solid var(--line);border-radius:16px;padding:11px 18px 0;box-shadow:5px 5px 0 var(--shadow)}
+.tile .k{font-size:20px;letter-spacing:2px;color:var(--ink2)}
+.tile .v{display:inline-block;font-size:46px;line-height:1.05;transform-origin:0 60%}
+.tile .v.e{color:var(--ink2);opacity:.45}
+.tile.c .v{color:var(--coral)}
+.foot{position:absolute;left:56px;top:1307px;font-size:20px;color:var(--ink2);z-index:6;font-weight:400}
+.fade{position:fixed;left:0;right:0;bottom:0;top:73%;z-index:4;pointer-events:none}
+body.x .fade{display:none}
+#sk{position:absolute;right:56px;top:1307px;font-size:20px;color:var(--ink2);z-index:6;font-weight:400}
+body.fx #sk{display:none}
+.err{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;background:#FFFDF9;color:#2A2130;border:2.5px solid #2A2130;border-radius:14px;padding:18px 22px;font-size:22px;max-width:80vw}
+#xb{position:fixed;left:50%;bottom:18px;transform:translate(-50%,140%);z-index:8;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 18px;max-width:calc(100vw - 24px);padding:12px 16px 10px;background:var(--card);color:var(--cardtx);border:2.5px solid var(--line);border-radius:18px;box-shadow:6px 6px 0 var(--shadow);transition:transform .5s cubic-bezier(.2,.9,.3,1.1);pointer-events:none}
+body.x #xb{transform:translate(-50%,0);pointer-events:auto}
+#xb .who{display:flex;flex-direction:column;gap:2px;min-width:0}
+#xn{font-size:28px;line-height:1;color:var(--coral);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+#xs{font-size:15px;letter-spacing:.6px;color:var(--ink2);white-space:nowrap}
+#xb .btns{display:flex;gap:8px}
+#xb button{font:inherit;font-size:18px;letter-spacing:1.2px;color:#FFFDF9;background:var(--slab);border:2px solid var(--line);border-radius:10px;padding:8px 14px 6px;cursor:pointer}
+#xb button.on{background:var(--coral);border-color:var(--coral)}
+#xb .tip{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;font-family:Consolas,monospace;font-stretch:100%;font-weight:400;font-size:12px;color:var(--ink2)}
+#xb a{color:inherit}
+</style></head><body>
+<div class="grid" id="grid"></div>
+<div id="back"><div class="sun" id="sun"></div><div class="moon" id="moon"></div></div>
+<canvas id="gl"></canvas>
+<div class="fade" id="fade"></div>
+<div id="stage">
+<svg id="ov" width="1080" height="1350"><g id="lead"><line id="ld" stroke-width="3" stroke-linecap="round" style="stroke:var(--ink)"/><circle id="dot" r="6" style="fill:var(--ink)"/></g></svg>
+<div id="hud0">
+<div class="stk">3D FROM OPEN MAP DATA</div><div class="handle mono" id="brand"></div>
+<div class="h1" id="h1"><span id="l1"></span><br><span id="l2" class="c"></span></div>
+<div class="addr mono" id="addr"><i>&gt;</i><span id="atx"></span><u id="cur"></u><b id="ent">ENTER</b></div>
+<div class="now" id="now"><div class="lb" id="nlb"></div><div class="nm" id="nnm"></div><div class="sp"></div><div class="n" id="cn"></div><div class="of" id="cof"></div><div class="bar"><i id="cbar"></i></div></div>
+<div class="tiles" id="tiles"><div class="tile"><div class="k">STREETS</div><div class="v" id="t1"></div></div><div class="tile"><div class="k">BUILDINGS</div><div class="v" id="t2"></div></div><div class="tile c"><div class="k">TALLEST</div><div class="v" id="t3"></div></div></div>
+<div class="foot mono">MAP DATA © OPENSTREETMAP CONTRIBUTORS</div>
+<div class="mono" id="sk">CLICK TO SKIP</div>
+</div>
+<div class="tag" id="tag"><b id="tagn"></b><span id="tagh"></span></div>
+</div>
+<div id="xb"><div class="who"><div id="xn"></div><div id="xs"></div></div><div class="btns"><button id="bn" type="button">NIGHT</button><button id="bs" type="button">SPIN</button><button id="br" type="button">REPLAY</button></div><div class="tip"><span id="xt">DRAG TO TURN · SCROLL TO ZOOM · RIGHT-DRAG TO MOVE</span><span id="xw"></span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">Map data © OpenStreetMap contributors</a></div></div>
+<script src="three-kit.js"></script>
+<script src="data.js"></script>
+<script>
+// Skyline page: a short film of the place being built from the map, then free mouse control.
+// data.js next to this file holds the map (window.CITY). Add ?x=day or ?x=night to skip the film, ?t=SECONDS for one still frame.
+(() => {   // own scope: a top-level "const top" would clash with window.top and kill the whole script
+const oops = e => { window.FAILED = String(e && e.stack || e).slice(0, 400); const d = document.createElement('div'); d.className = 'err'; d.textContent = window.CITY ? 'This page could not start: ' + String(e && e.message || e) : 'data.js is missing next to this page. Run the skill again to build it.'; document.body.appendChild(d); };
+try {
+const T = window.THREE, KIT = window.KIT, CITY = window.CITY, M = CITY.meta, S = 0.01, HALF = M.halfU, HU = HALF * S, RAD = Math.PI / 180;
+
+// ---- the timeline, on a .45 s beat
+const DUR = 27;
+const T_RESET = 1.35, T_TYPE = 2.25, T1 = 3.15, T2 = 4.5, T3 = 5.85, T4 = 7.2, T5 = 10.8, T6 = 12.6, T_ON = 14.4, T_DIVE = 15.3, T_FLY = 17.1, T_UP = 22.05, T_OUT = 23.85, T_CTA = 23.4, T_DAWN = 25.2, T_HOME = 26.3;
+const STEP = [T1, T2, T3, T4, T5, T6], T_LAND = T1 + .42, T_TOP = T4 + .85, TF = [T3 - .25, T4 - .25, T_TOP];
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
+const ss = (t, a, b) => { const x = cl((t - a) / (b - a)); return x * x * (3 - 2 * x); };
+const sm = (t, a, b) => { const x = cl((t - a) / (b - a)); return x * x * x * (x * (x * 6 - 15) + 10); };
+const eo = x => 1 - (1 - cl(x)) * (1 - cl(x));
+const back = x => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+const R = new T.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+// the drawing size is set in resize(), from the window
+R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = .98; R.outputColorSpace = T.SRGBColorSpace;
+R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene();
+scene.environment = new T.PMREMGenerator(R).fromScene(new KIT.RoomEnvironment(), .04).texture;
+
+// ---- the map: three drawn textures (streets, streets + outlines, night lights)
+const PX = HALF > 720 ? 2 : 3, N = Math.round(HALF * 2 * PX);
+const canvas = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+function pen(c, px) {
+  const g = c.getContext('2d'), X = x => (x + HALF) * px, Y = y => (HALF - y) * px;
+  return { g, X, Y, path(f, close) { g.beginPath(); for (let i = 0; i < f.length; i += 2) { const a = X(f[i]), b = Y(f[i + 1]); i ? g.lineTo(a, b) : g.moveTo(a, b); } if (close) g.closePath(); } };
+}
+const cA = canvas(N), pA = pen(cA, PX); let g = pA.g;
+g.fillStyle = '#D9C6AC'; g.fillRect(0, 0, N, N);
+g.fillStyle = '#B9D69A'; for (const p of CITY.p) { pA.path(p, true); g.fill(); }
+g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#F4E9D8';
+for (const [w, f] of CITY.r) { g.lineWidth = w * PX; pA.path(f, false); g.stroke(); }
+g.strokeStyle = 'rgba(42,33,48,.18)'; g.setLineDash([5 * PX, 6 * PX]); g.lineWidth = .8 * PX;
+for (const [w, f] of CITY.r) { if (w < 27) continue; pA.path(f, false); g.stroke(); }
+g.setLineDash([]);
+// street names on the wide streets, written along the street
+g.fillStyle = 'rgba(42,33,48,.5)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 condensed ${15 * PX}px Bahnschrift, 'Arial Narrow', sans-serif`;
+const placed = [];
+for (const [w, f, nm] of CITY.r) {
+  if (w < 27 || !nm) continue;
+  let best = 0, bi = -1;
+  for (let i = 0; i + 3 < f.length; i += 2) { const L = Math.hypot(f[i + 2] - f[i], f[i + 3] - f[i + 1]); if (L > best) { best = L; bi = i; } }
+  if (bi < 0 || best < 55) continue;
+  const mx = (f[bi] + f[bi + 2]) / 2, my = (f[bi + 1] + f[bi + 3]) / 2;
+  if (Math.abs(mx) > HALF - 50 || Math.abs(my) > HALF - 50) continue;
+  if (placed.some(p => (p[2] === nm && Math.hypot(p[0] - mx, p[1] - my) < 250) || Math.hypot(p[0] - mx, p[1] - my) < 70)) continue;
+  placed.push([mx, my, nm]);
+  let ang = Math.atan2(-(f[bi + 3] - f[bi + 1]), f[bi + 2] - f[bi]);
+  while (ang >= Math.PI / 2) ang -= Math.PI; while (ang < -Math.PI / 2) ang += Math.PI;
+  g.save(); g.translate(pA.X(mx), pA.Y(my)); g.rotate(ang); g.fillText(nm.toUpperCase(), 0, PX); g.restore();
+}
+const cB = canvas(N), pB = pen(cB, PX); g = pB.g; g.drawImage(cA, 0, 0);
+g.lineJoin = 'round'; g.lineWidth = .85 * PX; g.strokeStyle = 'rgba(42,33,48,.7)'; g.fillStyle = 'rgba(255,250,240,.55)';
+for (const [h, mh, f] of CITY.b) { if (mh > 0) continue; pB.path(f, true); g.fill(); g.stroke(); }
+const NN = Math.round(HALF * 4), cN = canvas(NN), pN = pen(cN, 2); g = pN.g;
+g.fillStyle = '#000'; g.fillRect(0, 0, NN, NN); g.lineCap = 'round'; g.lineJoin = 'round';
+g.strokeStyle = 'rgba(255,150,70,.2)'; for (const [w, f] of CITY.r) { g.lineWidth = w * 3; pN.path(f, false); g.stroke(); }
+g.strokeStyle = 'rgba(255,190,110,.5)'; for (const [w, f] of CITY.r) { g.lineWidth = w; pN.path(f, false); g.stroke(); }
+g.strokeStyle = '#FFF1CF'; g.setLineDash([.1, 52]); for (const [w, f] of CITY.r) { g.lineWidth = w >= 27 ? 8 : 6; pN.path(f, false); g.stroke(); }
+g.setLineDash([]);
+const mkTex = c => { const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; x.anisotropy = 8; return x; };
+
+const U = { tA: { value: mkTex(cA) }, tB: { value: mkTex(cB) }, tN: { value: mkTex(cN) }, uR1: { value: 99 }, uR2: { value: 99 }, uGlow: { value: 0 }, uGR: { value: 99 }, uPulse: { value: 0 }, uPulseA: { value: 0 },
+  uWin: { value: 99 }, uLit: { value: 0 }, uNight: { value: 0 }, uHero: { value: 1 } };
+const gmat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+gmat.onBeforeCompile = sh => {
+  for (const k of ['tA', 'tB', 'tN', 'uR1', 'uR2', 'uGlow', 'uGR', 'uPulse', 'uPulseA']) sh.uniforms[k] = U[k];
+  sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = 'uniform sampler2D tA; uniform sampler2D tB; uniform sampler2D tN; uniform float uR1; uniform float uR2; uniform float uGlow; uniform float uGR; uniform float uPulse; uniform float uPulseA; varying vec3 vWp;\n' + sh.fragmentShader
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      vec2 guv = vec2(vWp.x, -vWp.z) / ${(2 * HU).toFixed(4)} + 0.5;
+      float gr = length(vWp.xz);
+      vec3 gA = texture2D(tA, guv).rgb, gB = texture2D(tB, guv).rgb;
+      float k1 = 1.0 - smoothstep(uR1 - 0.3, uR1, gr), k2 = 1.0 - smoothstep(uR2 - 0.3, uR2, gr);
+      vec2 gf = fract(vWp.xz / 0.5); vec2 gd = min(gf, 1.0 - gf) * 0.5;
+      float gln = 1.0 - smoothstep(0.004, 0.014, min(gd.x, gd.y));
+      vec3 blank = mix(vec3(0.79, 0.68, 0.53), vec3(0.62, 0.50, 0.37), gln * 0.5);
+      vec3 gc = mix(blank, mix(gA, gB, k2), k1);
+      float f1 = smoothstep(0.09, 0.0, abs(gr - uR1 + 0.05)) * step(0.02, uR1) * step(uR1, ${(HU * 1.55).toFixed(3)});
+      float f2 = smoothstep(0.09, 0.0, abs(gr - uR2 + 0.05)) * step(0.02, uR2) * step(uR2, ${(HU * 1.55).toFixed(3)});
+      float f3 = smoothstep(0.07, 0.0, abs(gr - uPulse)) * uPulseA;
+      gc = mix(gc, vec3(0.855, 0.122, 0.061), max(max(f1, f2), f3));
+      diffuseColor.rgb = gc;`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance += texture2D(tN, guv).rgb * uGlow * k1 * (1.0 - smoothstep(uGR - 0.4, uGR, gr));`);
+};
+const ground = new T.Mesh(new T.PlaneGeometry(HU * 2, HU * 2), gmat);
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const slab = new T.Mesh(new T.BoxGeometry(HU * 2 + .18, .34, HU * 2 + .18), new T.MeshStandardMaterial({ color: '#D8C6B1', roughness: 1 }));
+slab.position.y = -.175; slab.castShadow = true; slab.receiveShadow = true; scene.add(slab);
+const tbl = new T.Mesh(new T.PlaneGeometry(90, 90), new T.ShadowMaterial({ opacity: .2 }));
+tbl.rotation.x = -Math.PI / 2; tbl.position.y = -.346; tbl.receiveShadow = true; scene.add(tbl);
+
+// ---- the buildings: every outline pulled up to its height, merged into one mesh that is re-posed every frame
+const PAL = ['#FFFDF9', '#FBF1E4', '#F5E6D3', '#EFDCC9', '#E3E8EA', '#F8DDD0', '#EADFD2'].map(c => new T.Color(c));
+const GLASS = new T.Color('#BFD0D8'), HEROC = new T.Color('#EE6246'), WAVE = new T.Color('#F6D36B');
+const pos = [], vp = [], edge = [], parts = []; let heroH = 0, walls = 0;
+for (const [h, mh, f, hero] of CITY.b) {
+  const m = f.length / 2; if (m < 3) continue;
+  let cx = 0, cy = 0; for (let i = 0; i < m; i++) { cx += f[2 * i]; cy += f[2 * i + 1]; } cx /= m; cy /= m;
+  try {
+    const sh = new T.Shape(); sh.moveTo(f[0] * S, f[1] * S); for (let i = 1; i < m; i++) sh.lineTo(f[2 * i] * S, f[2 * i + 1] * S);
+    let ge = new T.ExtrudeGeometry(sh, { depth: (h - mh) * S, bevelEnabled: false });
+    ge.translate(0, 0, mh * S); ge.rotateX(-Math.PI / 2);
+    if (ge.index) ge = ge.toNonIndexed();
+    const p = ge.attributes.position.array, id = parts.length;
+    for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); vp.push(id); }
+    const e = new T.EdgesGeometry(ge, 30).attributes.position.array; for (let i = 0; i < e.length; i++) edge.push(e[i]);
+    const c = hero ? HEROC : PAL[Math.abs(Math.round(cx * 7 + cy * 13)) % PAL.length].clone().lerp(GLASS, Math.min(.55, Math.max(0, (h - 90) / 260)));
+    parts.push({ d: hero ? 0 : Math.hypot(cx, cy), hero: hero ? 1 : 0, c, h });
+    if (hero) heroH = Math.max(heroH, h); walls += m;
+  } catch (err) { /* a broken outline is skipped */ }
+}
+const n = parts.length, NV = pos.length / 3, DM = Math.max(1, ...parts.map(p => p.d));
+if (!heroH) heroH = M.home || M.tallest;
+const TS = new Float32Array(n), RD = new Float32Array(n), DN = new Float32Array(n), HR = new Uint8Array(n), FC = new Float32Array(n * 3), K = new Float32Array(n), CP = new Float32Array(n);
+let HI = 0;
+parts.forEach((p, i) => {
+  DN[i] = p.d / DM; HR[i] = p.hero; TS[i] = p.hero ? T4 + .05 : T4 + .12 + DN[i] * 2.55 + rnd(i) * .1; RD[i] = p.hero ? .8 : .6;
+  FC[i * 3] = p.c.r; FC[i * 3 + 1] = p.c.g; FC[i * 3 + 2] = p.c.b; if (p.hero && p.h >= parts[HI].h) HI = i; if (!parts[HI].hero && p.hero) HI = i;
+});
+const P = new Float32Array(pos), BY = new Float32Array(NV), VP = new Uint16Array(vp), CC = new Float32Array(NV * 3), aSeed = new Float32Array(NV), aOn = new Float32Array(NV);
+for (let v = 0; v < NV; v++) { const i = VP[v]; BY[v] = P[v * 3 + 1]; aSeed[v] = (HR[i] ? 2 : 0) + rnd(i + 7) * .999; aOn[v] = .03 + .77 * DN[i] + .2 * rnd(i + 31); }
+const geo = new T.BufferGeometry();
+geo.setAttribute('position', new T.BufferAttribute(P, 3)); geo.computeVertexNormals(); geo.computeBoundingSphere();
+geo.setAttribute('color', new T.BufferAttribute(CC, 3)); geo.setAttribute('aSeed', new T.BufferAttribute(aSeed, 1)); geo.setAttribute('aOn', new T.BufferAttribute(aOn, 1));
+U.uHero.value = heroH * S;
+const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .82, metalness: 0 });
+mat.onBeforeCompile = sh => {
+  for (const k of ['uWin', 'uLit', 'uNight', 'uHero']) sh.uniforms[k] = U[k];
+  sh.vertexShader = 'attribute float aSeed; attribute float aOn; varying vec3 vWp; varying vec3 vWn; varying float vSeed; varying float vOn;\n' +
+    sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * normal); vSeed = aSeed; vOn = aOn;');
+  sh.fragmentShader = `uniform float uWin; uniform float uLit; uniform float uNight; uniform float uHero; varying vec3 vWp; varying vec3 vWn; varying float vSeed; varying float vOn;
+    float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n` +
+    sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float wSide = 1.0 - step(0.5, abs(vWn.y));
+      vec3 wTg = normalize(cross(vWn, vec3(0.0, 1.0, 0.0)) + vec3(1e-5));
+      vec2 wq = vec2(dot(vWp, wTg) / 0.032, vWp.y / 0.036); vec2 wq2 = wq * 0.5;
+      float wFw = max(fwidth(wq.x), fwidth(wq.y));
+      float wLod = smoothstep(0.16, 0.36, wFw);
+      vec2 wf1 = fract(wq); vec2 wf2 = fract(wq2);
+      float wm1 = smoothstep(0.14, 0.26, wf1.y) * (1.0 - smoothstep(0.74, 0.86, wf1.y)) * smoothstep(0.10, 0.22, wf1.x) * (1.0 - smoothstep(0.78, 0.90, wf1.x));
+      float wm2 = smoothstep(0.12, 0.22, wf2.y) * (1.0 - smoothstep(0.78, 0.88, wf2.y)) * smoothstep(0.10, 0.20, wf2.x) * (1.0 - smoothstep(0.80, 0.90, wf2.x));
+      float wMk = mix(wm1, wm2, wLod) * (1.0 - smoothstep(0.38, 0.85, wFw * 0.5)) * wSide * step(vWp.y, uWin) * step(0.04, vWp.y);
+      float wHero = step(1.5, vSeed);
+      float wRnd = h21(floor(wq2) + vSeed * 91.7);
+      float wOn = step(wRnd, mix(0.28 + 0.45 * fract(vSeed * 7.13), 0.9, wHero)) * step(vOn, uLit);
+      vec3 wCol = mix(vec3(1.0, 0.72, 0.36), vec3(0.72, 0.84, 1.0), step(0.84, fract(wRnd * 17.3)));
+      vec3 wGlow = wCol * wOn * wMk * mix(0.6 + 0.4 * h21(floor(wq) + 3.7), 0.8, wLod) * 2.0 * uNight;
+      wGlow += vec3(0.855, 0.122, 0.061) * wHero * wSide * smoothstep(0.80, 0.86, vWp.y / uHero) * step(0.01, uLit) * 1.6 * uNight;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.50, 0.58, 0.70), wMk * 0.9);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.855, 0.122, 0.061), smoothstep(0.045, 0.0, abs(vWp.y - uWin)) * wSide * step(uWin, 50.0));`)
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += wGlow;')
+    .replace('#include <fog_fragment>', '#ifdef USE_FOG\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, vFogDepth) * mix(1.0, 0.3, step(1.5, vSeed)));\n#endif');
+};
+const city = new T.Mesh(geo, mat); city.castShadow = true; city.receiveShadow = true; city.frustumCulled = false; scene.add(city);
+const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute(edge, 3));
+const emat = new T.LineBasicMaterial({ color: 0x2A2130, transparent: true, opacity: .3 });
+const elines = new T.LineSegments(eg, emat); elines.frustumCulled = false; scene.add(elines);
+const EC = [new T.Color('#2A2130'), new T.Color('#9C92E6')];
+
+let sig = NaN, raised = n;
+function updateCity(t) {     // where every part stands at time t: sunk, rising in the wave, or up
+  let s = 0, up = 0;
+  for (let i = 0; i < n; i++) {
+    let k, c = 1;
+    if (t < T_RESET) k = 1;
+    else if (t < T4) { const x = cl((t - T_RESET - (1 - DN[i]) * .4) / .42); k = 1 - x * x * (3 - 2 * x); }
+    else { const x = (t - TS[i]) / RD[i]; k = x <= 0 ? 0 : x >= 1 ? 1 : back(x); c = HR[i] ? 1 : cl((t - TS[i] - RD[i] * .7) / .5); if (x >= 1) up++; }
+    K[i] = k; CP[i] = c; s += k * (1 + i % 5) + c * 1.7;
+  }
+  raised = t < T_RESET ? n : t < T4 ? 0 : up;
+  if (s === sig) return; sig = s;
+  for (let v = 0, j = 0; v < NV; v++, j += 3) {
+    const i = VP[v], k = K[i], c = CP[i], o = i * 3;
+    P[j + 1] = BY[v] * k - (k < .015 ? .004 : 0);
+    CC[j] = WAVE.r + (FC[o] - WAVE.r) * c; CC[j + 1] = WAVE.g + (FC[o + 1] - WAVE.g) * c; CC[j + 2] = WAVE.b + (FC[o + 2] - WAVE.b) * c;
+  }
+  geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+}
+
+// ---- the pin that drops on the address
+const pin = new T.Group(), pmat = new T.MeshStandardMaterial({ color: '#EE6246', roughness: .5 });
+const ball = new T.Mesh(new T.SphereGeometry(.24, 32, 20), pmat); ball.position.y = .72; ball.castShadow = true;
+const cone = new T.Mesh(new T.ConeGeometry(.2, .62, 32), pmat); cone.rotation.x = Math.PI; cone.position.y = .31; cone.castShadow = true;
+pin.add(ball, cone); pin.visible = false; scene.add(pin);
+
+// ---- light: day sun, low orange dusk sun, blue moon
+const hemi = new T.HemisphereLight(0xFFFFFF, 0xE8D9C6, .5); scene.add(hemi);
+const sun = new T.DirectionalLight(0xFFF0DC, 2.7); sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096); const sc = sun.shadow.camera; const SHB = Math.max(10, HU * 2); sc.left = sc.bottom = -SHB; sc.right = sc.top = SHB; sc.near = 1; sc.far = 50;
+sun.shadow.bias = -.0005; sun.shadow.normalBias = .01; sun.shadow.radius = 2.5; scene.add(sun);
+const SD = [new T.Vector3(-9, 13, 7), new T.Vector3(-15, 4.6, 6.5), new T.Vector3(-7, 12, 9)], SC = ['#FFF0DC', '#FF9C66', '#9DB2FF'].map(c => new T.Color(c)), SI = [2.7, 2.0, .5];
+const HC = [new T.Color('#FFFFFF'), new T.Color('#7F8FE8')], HG = [new T.Color('#E8D9C6'), new T.Color('#1A1830')];
+function lights(nn) {
+  const i = nn < .5 ? 0 : 1, k = nn < .5 ? nn * 2 : nn * 2 - 1;
+  sun.position.copy(SD[i]).lerp(SD[i + 1], k).normalize().multiplyScalar(17.3);
+  sun.color.copy(SC[i]).lerp(SC[i + 1], k); sun.intensity = lerp(SI[i], SI[i + 1], k);
+  hemi.color.copy(HC[0]).lerp(HC[1], nn); hemi.groundColor.copy(HG[0]).lerp(HG[1], nn); hemi.intensity = lerp(.5, .2, nn);
+  scene.environmentIntensity = lerp(.6, .1, nn); emat.color.copy(EC[0]).lerp(EC[1], nn);
+}
+
+// ---- the night air: fog in the colour that leaves the tone curve as the page's night blue
+function aces(c, ex) {
+  const k = ex / .6, r = c[0] * k, gg = c[1] * k, b = c[2] * k;
+  const i = [.59719 * r + .35458 * gg + .04823 * b, .076 * r + .90834 * gg + .01566 * b, .0284 * r + .13383 * gg + .83777 * b].map(v => (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .432951) + .238081));
+  return [1.60475 * i[0] - .53108 * i[1] - .07367 * i[2], -.10208 * i[0] + 1.10813 * i[1] - .00605 * i[2], -.00327 * i[0] - .07276 * i[1] + 1.07602 * i[2]].map(v => cl(v));
+}
+function unaces(y, ex) { let x = y.map(v => v * 3 + .01); for (let i = 0; i < 80; i++) { const f = aces(x, ex); x = x.map((v, j) => v * cl((y[j] + 1e-5) / (f[j] + 1e-5), .5, 2)); } return x; }
+const NIGHT = new T.Color('#14122A'), fq = [NIGHT.r, NIGHT.g, NIGHT.b];
+scene.fog = new T.Fog(NIGHT.clone(), 60, 220);
+
+// ---- the night sky seen from the street: stars and a moon far behind the city
+const stN = 520, stP = new Float32Array(stN * 3), stC = new Float32Array(stN * 3);
+for (let i = 0; i < stN; i++) {
+  const q = rnd(i * 3 + 11) * Math.PI * 2, e = (.05 + .95 * Math.pow(rnd(i * 3 + 12), 1.4)) * 1.45, b = .35 + .65 * Math.pow(rnd(i * 3 + 13), 2);
+  stP[i * 3] = Math.sin(q) * Math.cos(e) * 118; stP[i * 3 + 1] = Math.sin(e) * 118; stP[i * 3 + 2] = Math.cos(q) * Math.cos(e) * 118;
+  stC[i * 3] = b; stC[i * 3 + 1] = b; stC[i * 3 + 2] = Math.min(1, b * 1.12);
+}
+const stG = new T.BufferGeometry(); stG.setAttribute('position', new T.BufferAttribute(stP, 3)); stG.setAttribute('color', new T.BufferAttribute(stC, 3));
+const stars = new T.Points(stG, new T.PointsMaterial({ size: 3.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false }));
+stars.frustumCulled = false; stars.visible = false; scene.add(stars);
+const mkMoon = (r, c) => {
+  const m = new T.Mesh(new T.CircleGeometry(r, 72), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, fog: false, toneMapped: false, depthWrite: false }));
+  const e = 21 * Math.PI / 180, q = 7 * Math.PI / 180;
+  m.position.set(Math.sin(q) * Math.cos(e) * 120, Math.sin(e) * 120, -Math.cos(q) * Math.cos(e) * 120); m.lookAt(0, 0, 0); m.visible = false; scene.add(m); return m;
+};
+const halo = mkMoon(8.5, '#8E86D8'), moon3 = mkMoon(4.4, '#EDE7FF');
+function sky(nn) { const on = nn > .01; stars.visible = halo.visible = moon3.visible = on; stars.material.opacity = nn; moon3.material.opacity = nn; halo.material.opacity = .16 * nn; }
+
+// ---- camera: an orbit that fits the frame, and a flight along the street the address is on
+let VW = 1080, VH = 1350, ZS = 1, KV = 1, PXW = 540, PXH = 675;     // the window, and the 1080x1350 film frame inside it
+const wideFov = f => 2 * Math.atan(Math.tan(f * RAD / 2) * KV) / RAD;  // the same framing for the film frame, whatever the window
+const cam = new T.PerspectiveCamera(26, VW / VH, 4, 160), RECT = [20, 1060, 400, 1062];
+const VV = new T.Vector3(), front = v => VV.copy(v).applyMatrix4(cam.matrixWorldInverse).z < -cam.near;
+const ring = r => { const a = []; for (let i = 0; i < 24; i++) { const q = i / 24 * Math.PI * 2; a.push(new T.Vector3(Math.cos(q) * r * S, 0, Math.sin(q) * r * S)); } return a; };
+function setOrbit(az, el, dist, ty) { const ce = Math.cos(el); cam.position.set(Math.sin(az) * ce * dist, ty + Math.sin(el) * dist, Math.cos(az) * ce * dist); cam.up.set(0, 1, 0); cam.lookAt(0, ty, 0); cam.updateMatrixWorld(true); }
+function px(v) { const q = v.clone().project(cam); return [540 + q.x * PXW, 675 - q.y * PXH]; }
+function box(pts) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of pts) { const [x, y] = px(p); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return [a, b, c, d]; }
+function fit(el, pts, rect) {     // the distance and the look height that put the points inside the rectangle
+  cam.fov = wideFov(26); cam.near = 4; cam.far = 160; cam.updateProjectionMatrix();
+  let dist = 40, ty = .6;
+  for (let i = 0; i < 16; i++) {
+    setOrbit(.6, el, dist, ty); let b = box(pts);
+    dist *= Math.max((b[1] - b[0]) / (rect[1] - rect[0]), (b[3] - b[2]) / (rect[3] - rect[2]));
+    setOrbit(.6, el, dist, ty); b = box(pts);
+    ty += (rect[2] + rect[3] - b[2] - b[3]) / 2 * (2 * dist * Math.tan(13 * RAD) / 1350) / Math.cos(el);
+  }
+  return { dist, ty };
+}
+let PA = { dist: 40, ty: .6 }, PB = { dist: 30, ty: 0 };
+
+const NOFLY = !M.fly, FP = NOFLY ? [0, -HALF, 0, HALF] : M.fly.pts, AX = NOFLY || M.fly.axis === 'v' ? 1 : 0, FN = FP.length / 2;
+let ma = 0, ms = 0; for (let i = 0; i < FN; i++) { ma += FP[2 * i + AX]; ms += FP[2 * i + 1 - AX]; } ma /= FN; ms /= FN;
+let cv = 0, va = 0; for (let i = 0; i < FN; i++) { cv += (FP[2 * i + AX] - ma) * (FP[2 * i + 1 - AX] - ms); va += (FP[2 * i + AX] - ma) ** 2; }
+const SLOPE = va ? cv / va : 0, side = a => ms + SLOPE * (a - ma);       // the street's centre line, as one straight fit
+const fpos = (a, y, out) => AX ? out.set(side(a) * S, y, -a * S) : out.set(a * S, y, -side(a) * S);
+const FS = cl(HALF / 500, .5, 1.3), A0 = Math.max(-HALF - 28, -528 * FS), CRUISE = 115 * FS;                                  // metres, metres per second on the model's scale
+const ramp = (x, a, b) => { const q = cl((x - a) / (b - a)); return (b - a) * (q * q * q - q * q * q * q / 2) + Math.max(0, x - b); };
+const flown = t => CRUISE * (ramp(t, 15.6, 16.9) - ramp(t, 21.1, 23.4)), FTOT = flown(DUR);
+const flyH = a => lerp(2.2, .34, ss(a, A0 + 28, A0 + 168)) + 1.66 * ss(a, 15 * FS, 135 * FS);
+const vO = new T.Vector3(), vT = new T.Vector3(), vF = new T.Vector3(), vL = new T.Vector3(), ANC = new T.Vector3(), HLOOK = new T.Vector3();
+function camera(t, w) {
+  const mk = ss(t, T_RESET, 3.0) * (1 - ss(t, T4, T4 + 2.9));
+  const az = (34 - 46 * ss(t, T_RESET, T1) + 26 * ss(t, T4, T5) - 34 * sm(t, T_FLY, T_OUT) + 2 * t) * RAD, el = lerp(30, 55, mk) * RAD;
+  const dist = lerp(PA.dist, PB.dist, mk), ty = lerp(PA.ty, PB.ty, mk), ce = Math.cos(el);
+  vO.set(Math.sin(az) * ce * dist, ty + Math.sin(el) * dist, Math.cos(az) * ce * dist); vT.set(0, ty, 0);
+  if (w > 0) {
+    const a = A0 + flown(t), y = flyH(a);
+    fpos(a, y, vF); fpos(a + 170, y * .35 + .4, vL); vL.lerp(HLOOK, .42 * ss(a, A0 + 28, A0 + 148) * (1 - ss(a, -230 * FS, -60 * FS)));
+    vO.lerp(vF, w); vT.lerp(vL, w * w);
+  }
+  cam.position.copy(vO); cam.up.set(0, 1, 0); cam.fov = wideFov(26 + 32 * w * w * w); cam.near = 4 * (1 - w) * (1 - w) + .02; cam.far = 160;
+  cam.updateProjectionMatrix(); cam.lookAt(vT); cam.updateMatrixWorld(true);
+}
+
+// ---- the page around the scene
+const $ = id => document.getElementById(id), fmt = v => Math.round(v).toLocaleString('en-US'), root = document.documentElement.style;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mixc = (a, b, k) => a.map((v, i) => Math.round(lerp(v, b[i], k)));
+const THEME = { paper: ['#FBF4EA', '#14122A'], ink: ['#2A2130', '#F6EEDF'], ink2: ['#706274', '#A9A1C8'], card: ['#FFFDF9', '#241F3E'], cardtx: ['#2A2130', '#F6EEDF'], edge: ['#E6D9CA', '#3F3963'], slab: ['#2A2130', '#2D2752'], line: ['#2A2130', '#5B5392'], shadow: ['#2A2130', '#07061A'] };
+for (const k in THEME) THEME[k] = THEME[k].map(hex);
+const PAPER = [[0, '#FBF4EA'], [.36, '#F8C3A0'], [.68, '#6A3F78'], [1, '#14122A']].map(q => [q[0], hex(q[1])]);
+const paperAt = nn => { let i = 0; while (i < PAPER.length - 2 && nn > PAPER[i + 1][0]) i++; return mixc(PAPER[i][1], PAPER[i + 1][1], cl((nn - PAPER[i][0]) / (PAPER[i + 1][0] - PAPER[i][0]))); };
+function theme(nn) {
+  const kk = ss(nn, .4, .66), p = paperAt(nn);
+  for (const k in THEME) root.setProperty('--' + k, `rgb(${k === 'paper' ? p : mixc(THEME[k][0], THEME[k][1], kk)})`);
+  $('fade').style.background = `linear-gradient(rgba(${p},0),rgb(${p}) 30%)`;
+  root.setProperty('--dot', `rgba(${mixc([42, 33, 48], [255, 255, 255], kk)},${lerp(.13, .1, nn).toFixed(3)})`);
+}
+const ADDR = M.address, COORD = M.lat.toFixed(4) + ', ' + M.lon.toFixed(4), FLYNAME = String(M.fly && M.fly.name || 'THE STREET').toUpperCase();
+const NAME = ADDR.split(',')[0].trim().toUpperCase(), REST = ADDR.split(',').slice(1, 3).join(',').trim().toUpperCase();
+$('l1').textContent = NAME; $('l2').textContent = REST || 'IN 3D'; document.title = ADDR + ' in 3D';
+$('brand').textContent = M.brand || ''; if (!M.brand) $('brand').style.display = 'none';
+$('xw').textContent = M.brand || ''; $('xn').textContent = NAME;
+$('xs').textContent = fmt(M.buildings) + ' BUILDINGS · ' + fmt(M.streets) + ' STREETS · TALLEST ' + Math.round(M.tallest) + ' m';
+if (matchMedia('(pointer: coarse)').matches) $('xt').textContent = 'DRAG TO TURN · PINCH TO ZOOM · TWO FINGERS TO MOVE';
+$('tagn').textContent = M.atPoint === 0 ? String(M.homeName || 'NEAREST BUILDING').toUpperCase() : NAME;
+const TV = [fmt(M.streets), fmt(M.buildings), Math.round(M.tallest) + ' m'];
+function card(t) {
+  const p = (a, d) => cl((t - a) / d);
+  if (t < T_RESET || t >= T_HOME) return { s: t < T_RESET ? -9 : T_HOME, lb: 'BUILT<br>FROM', nm: 'ONE LINE OF TEXT', n: fmt(n), of: '3D PARTS', bar: 1 };
+  if (t < T1) return { s: T_RESET, lb: 'YOU<br>TYPED', nm: 'ONE PLACE', n: '', of: '', bar: 0 };
+  if (t < T2) return { s: T1, lb: 'STEP<br>01/06', nm: 'FIND THE PLACE', n: '', of: t >= T_LAND ? COORD : '', bar: p(T1, 1.35) / 6 };
+  if (t < T3) return { s: T2, lb: 'STEP<br>02/06', nm: 'DRAW THE STREETS', n: fmt(M.roads * eo(p(T2, 1.1))), of: 'ROAD LINES', bar: (1 + p(T2, 1.35)) / 6 };
+  if (t < T4) return { s: T3, lb: 'STEP<br>03/06', nm: 'TRACE THE BUILDINGS', n: fmt(M.buildings * eo(p(T3, 1.1))), of: 'OUTLINES', bar: (2 + p(T3, 1.35)) / 6 };
+  if (t < T5) return { s: T4, lb: 'STEP<br>04/06', nm: 'RAISE THEM', n: fmt(raised), of: '/ ' + fmt(n) + ' 3D PARTS', bar: (3 + p(T4, 3.6)) / 6 };
+  if (t < T6) return { s: T5, lb: 'STEP<br>05/06', nm: 'CUT THE WINDOWS', n: fmt(walls * p(T5, 1.4)), of: 'WALLS', bar: (4 + p(T5, 1.8)) / 6 };
+  if (t < T_DIVE) { const m = Math.round(lerp(900, 1260, p(T6, 1.8)) / 10) * 10;
+    return { s: T6, lb: 'STEP<br>06/06', nm: 'SWITCH ON THE NIGHT', n: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), of: t >= T_ON ? 'LIGHTS ON' : 'CITY TIME', bar: (5 + p(T6, 1.8)) / 6 }; }
+  if (t < T_CTA && NOFLY) return { s: T_DIVE, lb: 'NOW<br>CIRCLING', nm: NAME, n: Math.round(M.tallest) + ' m', of: 'TALLEST HERE', bar: 1 };
+    if (t < T_CTA) return { s: T_DIVE, lb: 'NOW<br>FLYING', nm: FLYNAME, n: fmt(Math.max(0, flown(t))) + ' m', of: 'FLOWN', bar: flown(t) / FTOT };
+  return { s: T_CTA, cta: 1, lb: 'YOUR<br>TURN', nm: 'DRAG TO LOOK AROUND', n: '', of: 'SCROLL TO ZOOM', bar: 1 };
+}
+function ui(t, nn, w) {
+  const wu = ss(w, .1, .55), vis = (1 - wu).toFixed(3);
+  theme(nn);
+  for (const id of ['h1', 'addr', 'tiles', 'fade', 'grid']) $(id).style.opacity = vis;
+  // the address line: wiped at the reset, typed again, ENTER pressed on the beat
+  const nch = t < T_RESET + .1 ? ADDR.length : t < T_TYPE ? Math.round(ADDR.length * (1 - cl((t - T_RESET - .1) / .7))) : Math.min(ADDR.length, Math.floor(cl((t - T_TYPE) / (T1 - .14 - T_TYPE)) * ADDR.length + 1e-6));
+  $('atx').textContent = ADDR.slice(0, nch);
+  $('cur').style.opacity = (t >= T_RESET && t < T1) || (t * 2) % 1 < .55 ? 1 : 0;
+  const pk = t >= T1 ? 1 - cl((t - T1) / .4) : 0;
+  $('ent').style.background = pk > .01 ? `rgb(${mixc([42, 33, 48], [238, 98, 70], pk)})` : ''; $('ent').style.transform = `scale(${(1 - .12 * pk).toFixed(3)})`;
+  for (let j = 0; j < 3; j++) {
+    const el = $('t' + (j + 1)), on = t < T_RESET + .1 + .1 * j || t >= TF[j], pp = t >= TF[j] ? 1 - cl((t - TF[j]) / .3) : 0;
+    el.textContent = on ? TV[j] : '—'; el.className = on ? 'v' : 'v e'; el.style.transform = `scale(${(1 + .16 * pp * pp).toFixed(3)})`;
+  }
+  const c = card(t), pop = 1 - cl((t - c.s) / .28);
+  $('nlb').innerHTML = c.lb; $('nnm').textContent = c.nm; $('cn').textContent = c.n; $('cof').textContent = c.of; $('cbar').style.width = (100 * cl(c.bar)).toFixed(2) + '%';
+  $('now').className = c.cta ? 'now cta' : 'now'; $('now').style.transform = `translateY(${(108 * wu).toFixed(1)}px) scale(${(1 + .05 * pop * pop).toFixed(4)})`;
+  // the label on the pin, then on the top of the building at the address
+  const kh = K[HI], pinOn = t >= T1 && t < T4 + .1;
+  ANC.set(0, pinOn ? pin.position.y + .98 * pin.scale.y : heroH * S * kh, 0);
+  const [tx, ty] = px(ANC), ta = (t < T_RESET ? 1 : t < T_LAND ? 1 - cl((t - T_RESET) / .2) : cl((t - T_LAND) / .18)) * (1 - cl(w * 5)) * (front(ANC) ? 1 : 0);
+  $('tagh').textContent = pinOn ? COORD : Math.round(heroH * Math.min(1, kh)) + ' m';
+  $('tag').style.left = (tx + 74).toFixed(1) + 'px'; $('tag').style.top = (ty + 26).toFixed(1) + 'px'; $('tag').style.opacity = ta.toFixed(3); $('lead').style.opacity = ta.toFixed(3);
+  $('ld').setAttribute('x1', tx + 3); $('ld').setAttribute('y1', ty + 4); $('ld').setAttribute('x2', tx + 76); $('ld').setAttribute('y2', ty + 46);
+  $('dot').setAttribute('cx', tx); $('dot').setAttribute('cy', ty + 2);
+  // sun down, moon up, and back
+  const sd = XM ? XN : ss(t, T6, T6 + 1.3) * (1 - ss(t, DUR - 1.2, DUR - .05)), md = XM ? 0 : ss(t, T6 + .8, T_ON) * (1 - ss(t, T_DAWN, T_DAWN + 1.1));
+  $('sun').style.transform = `translateY(${(sd * 460).toFixed(1)}px)`; $('sun').style.opacity = (1 - sd).toFixed(3); $('sun').style.background = `rgb(${mixc([252, 233, 165], [247, 160, 100], sd)})`;
+  $('moon').style.transform = `translateY(${((1 - md) * 240).toFixed(1)}px)`; $('moon').style.opacity = (md * (1 - wu) * .92).toFixed(3);
+}
+function layout() {
+  const w = Math.max($('l1').offsetWidth, $('l2').offsetWidth); $('h1').style.fontSize = Math.min(124, 100 * 968 / w) + 'px';
+  const hb = $('h1').offsetTop + $('h1').offsetHeight; $('addr').style.fontSize = Math.min(32, 32 * 42 / Math.max(1, ADDR.length)).toFixed(1) + 'px'; $('addr').style.top = (hb + 12) + 'px'; RECT[2] = hb + 12 + 64 + 30;
+  HLOOK.set(0, heroH * S * .6, 0);
+  PA = fit(30 * RAD, ring(HALF * 1.01).concat([new T.Vector3(0, heroH * S, 0)]), RECT);
+  PB = fit(55 * RAD, ring(HALF * 1.01), [RECT[0], RECT[1], RECT[2], 1100]);
+}
+
+// ---- one frame: everything is a pure function of t
+const RMAX = HU * 1.56, PINK = HU / 5;
+window.render = tt => {
+  const t = XM ? T_DIVE : Math.min(DUR - 1e-4, Math.max(0, tt));
+  const nn = XM ? XN : ss(t, T6, T_ON) * (1 - ss(t, T_DAWN, DUR - .05)), w = XM || NOFLY ? 0 : sm(t, T_DIVE, T_FLY) * (1 - sm(t, T_UP, T_OUT));
+  updateCity(t);
+  U.uR1.value = t < T_RESET ? 99 : t < T_TYPE ? RMAX * (1 - ss(t, T_RESET + .2, T_TYPE - .05)) : t < T2 ? 0 : t < T2 + 1.1 ? RMAX * eo((t - T2) / 1.1) : 99;
+  U.uR2.value = t < T_RESET ? 99 : t < T_TYPE ? RMAX * (1 - ss(t, T_RESET + .1, T_TYPE - .2)) : t < T3 ? 0 : t < T3 + 1.1 ? RMAX * eo((t - T3) / 1.1) : 99;
+  const pg = t >= T_LAND && t < T2 ? (t - T_LAND) / (T2 - T_LAND) : -1;
+  U.uPulse.value = pg < 0 ? 0 : (.3 + pg * 2.4) * PINK; U.uPulseA.value = pg < 0 ? 0 : 1 - pg;
+  U.uNight.value = nn;
+  U.uLit.value = XM ? 1.05 * XN : t < T_ON ? 0 : t < T_DAWN ? 1.05 * cl((t - T_ON) / .8) : 1.05 * (1 - cl((t - T_DAWN) / .9));
+  U.uGlow.value = t < T_ON ? 0 : 1.5 * nn; U.uGR.value = t < T_ON ? 0 : HU * 1.64 * cl((t - T_ON) / .8);
+  U.uWin.value = t < T_TYPE ? 99 : t < T5 ? 0 : t < T5 + 1.4 ? (heroH * S + .2) * Math.pow((t - T5) / 1.4, 2.2) : 99;
+  emat.opacity = (t < T_RESET ? 1 : t < T5 ? 1 - cl((t - T_RESET) / .15) : cl((t - T5 - .1) / .7)) * lerp(.3, .5, nn); elines.visible = emat.opacity > .004;
+  if (t < T1 || t >= T4 + .45) pin.visible = false;
+  else {
+    const x = (t - T1) / .42; pin.visible = true;
+    pin.position.y = PINK * (x < 1 ? 3.4 * (1 - x * x) : x < 1.7 ? .2 * Math.sin((x - 1) / .7 * Math.PI) : 0);
+    pin.scale.setScalar(PINK * Math.max(.0001, Math.min(cl(x * 5), 1 - ss(t, T4 + .1, T4 + .45))));
+  }
+  lights(nn); if (XM) orbitCam(); else camera(t, w);
+  const f0 = Math.max(60, PA.dist * 1.6); scene.fog.near = XM ? 300 : lerp(f0, 1, w); scene.fog.far = XM ? 900 : lerp(f0 + 160, 9.5, w); sky(nn);
+  if (XM) { R.shadowMap.autoUpdate = false; if (SHN !== nn) { SHN = nn; R.shadowMap.needsUpdate = true; } } else { R.shadowMap.autoUpdate = true; SHN = -1; }
+  R.render(scene, cam);
+  ui(t, nn, w);
+};
+
+// ---- sound cues: the score is built from this list
+const CUES = [{ t: 0, k: 'cover' }, { t: T_RESET, k: 'reset', d: .9 }, { t: T1, k: 'tap' }, { t: T_LAND, k: 'pop', i: 0, big: 1 },
+  { t: T4, k: 'sky', d: 1.6 }, { t: T_TOP, k: 'pop', i: 3, big: 1 }, { t: T5, k: 'sky', d: 1.4 }, { t: T5 + 1.4, k: 'done' }, { t: T6, k: 'collapse' }, { t: T6 + .2, k: 'dawn', d: 1.5 },
+  { t: T_ON, k: 'launch' }, { t: T_DIVE, k: 'spin', d: 1.8 }, { t: 21.15, k: 'sky', d: .9 }, { t: T_CTA, k: 'cta' }, { t: T_DAWN, k: 'dawn', d: 1.6 }];
+STEP.forEach((t, i) => CUES.push({ t, k: 'beat', i }));
+for (let i = 0; i < 7; i++) CUES.push({ t: T_TYPE + i * (T1 - .14 - T_TYPE) / 7, k: 'line', i });
+for (let i = 0; i < 8; i++) CUES.push({ t: T2 + .12 + i * .1125, k: 'wire', i });
+for (let i = 0; i < 6; i++) CUES.push({ t: T3 + .12 + i * .15, k: 'room', i: i % 4 });
+TF.forEach((t, i) => CUES.push({ t, k: 'fact', i }));
+for (let i = 0; i < 12; i++) CUES.push({ t: T4 + .9 + i * .225, k: 'wall', i: i % 6, big: 0 });
+for (let i = 0; i < 4; i++) CUES.push({ t: T5 + .25 + i * .3, k: 'glass', i });
+for (let i = 0; i < 8; i++) CUES.push({ t: T_ON + .08 + i * .09, k: 'lamp', i });
+for (let i = 0; i < 9; i++) CUES.push({ t: T_FLY + .45 + i * .45, k: 'coin', i });
+CUES.forEach(c => { c.t = Math.round(c.t * 1000) / 1000; }); CUES.sort((a, b) => a.t - b.t);
+window.DUR = DUR; window.CUES = CUES;
+const dbg = R.getContext().getExtension('WEBGL_debug_renderer_info'); window.GPU = dbg ? R.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unknown';
+// ---- after the film: the visitor turns the city with the mouse
+const O = { az: 34 * RAD, el: 30 * RAD, dist: 40, x: 0, y: .6, z: 0, spin: 0, min: .5, max: 95 };
+let XM = 0, XN = 0, XG = 0, T0 = 0, LAST = 0, DIRTY = 1, FIXED = 0, FT = 0, EZ = null, SHN = -1;
+function orbitCam() {
+  const ce = Math.cos(O.el);
+  cam.position.set(O.x + Math.sin(O.az) * ce * O.dist, O.y + Math.sin(O.el) * O.dist, O.z + Math.cos(O.az) * ce * O.dist);
+  cam.up.set(0, 1, 0); cam.fov = wideFov(26); cam.near = Math.max(.05, O.dist * .02); cam.far = 600;
+  cam.updateProjectionMatrix(); cam.lookAt(O.x, O.y, O.z); cam.updateMatrixWorld(true);
+}
+function resize() {     // the film keeps its 4:5 frame in the middle of the window; the 3D view fills the whole window
+  VW = Math.max(200, innerWidth); VH = Math.max(200, innerHeight);
+  ZS = Math.min(VW / 1080, VH / 1350); KV = VH / (1350 * ZS); PXW = VW / (2 * ZS); PXH = VH / (2 * ZS);
+  const ox = (VW - 1080 * ZS) / 2, oy = (VH - 1350 * ZS) / 2, tf = `translate(${ox.toFixed(2)}px,${oy.toFixed(2)}px) scale(${ZS.toFixed(5)})`;
+  $('stage').style.transform = tf; $('back').style.transform = tf; $('fade').style.top = (oy + 985 * ZS).toFixed(1) + 'px';
+  R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(VW, VH, false); cam.aspect = VW / VH;
+}
+function sync() { $('bn').textContent = XG ? 'DAY' : 'NIGHT'; $('bn').classList.toggle('on', !!XG); $('bs').classList.toggle('on', !!O.spin); }
+function enter(quiet) {
+  XM = 1; XN = XG = 0; EZ = null;
+  const f = fit(30 * RAD, ring(HALF * 1.01).concat([new T.Vector3(0, heroH * S, 0)]), [540 - PXW + 30, 540 + PXW - 30, 675 - PXH + 50, 675 + PXH - 150 / ZS]);
+  O.az = 34 * RAD; O.el = 30 * RAD; O.x = O.z = 0; O.spin = quiet ? 0 : 1;
+  O.min = Math.max(.5, HU * .1); O.max = Math.min(95, Math.max(PA.dist, f.dist) * 1.8);
+  if (quiet) { O.dist = f.dist; O.y = f.ty; } else { O.dist = PA.dist; O.y = PA.ty; EZ = { s: performance.now(), d0: PA.dist, y0: PA.ty, d1: f.dist, y1: f.ty }; }
+  document.body.classList.add('x'); sync(); DIRTY = 1;
+}
+function replay() { XM = 0; EZ = null; T0 = performance.now() - 900; document.body.classList.remove('x'); DIRTY = 1; }
+function zoom(k) { EZ = null; O.dist = cl(O.dist * k, O.min, O.max); DIRTY = 1; }
+function move(dx, dy) {
+  const k = 2 * O.dist * Math.tan(cam.fov * RAD / 2) / VH, c = Math.cos(O.az), s = Math.sin(O.az), f = dy * k / Math.max(.35, Math.sin(O.el));
+  O.x = cl(O.x - dx * k * c - f * s, -HU, HU); O.z = cl(O.z + dx * k * s - f * c, -HU, HU); DIRTY = 1;
+}
+const PT = new Map(), GLC = $('gl');
+GLC.addEventListener('pointerdown', e => {
+  if (FIXED) return;
+  if (!XM) { enter(); return; }
+  GLC.setPointerCapture(e.pointerId);
+  PT.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey });
+  O.spin = 0; EZ = null; sync(); document.body.classList.add('g');
+});
+GLC.addEventListener('pointermove', e => {
+  const p = PT.get(e.pointerId); if (!p || !XM) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y;
+  if (PT.size === 1) {
+    if (p.pan) move(dx, dy);
+    else { O.az -= dx * .0052; O.el = cl(O.el + dy * .0052, 3 * RAD, 88 * RAD); DIRTY = 1; }
+  } else if (PT.size === 2) {
+    let o = null; for (const [id, v] of PT) if (id !== e.pointerId) o = v;
+    const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+    if (d0 > 8 && d1 > 8) zoom(d0 / d1);
+    move(dx / 2, dy / 2);
+  }
+  p.x = e.clientX; p.y = e.clientY;
+});
+const ptEnd = e => { PT.delete(e.pointerId); if (!PT.size) document.body.classList.remove('g'); };
+GLC.addEventListener('pointerup', ptEnd); GLC.addEventListener('pointercancel', ptEnd);
+GLC.addEventListener('contextmenu', e => e.preventDefault());
+GLC.addEventListener('wheel', e => {
+  if (FIXED) return;
+  e.preventDefault();
+  if (!XM) { enter(); return; }
+  zoom(Math.exp(e.deltaY * (e.deltaMode ? .05 : .0012)));
+}, { passive: false });
+$('bn').addEventListener('click', e => { XG = XG ? 0 : 1; sync(); DIRTY = 1; e.currentTarget.blur(); });
+$('bs').addEventListener('click', e => { O.spin = O.spin ? 0 : 1; sync(); e.currentTarget.blur(); });
+$('br').addEventListener('click', e => { replay(); e.currentTarget.blur(); });
+addEventListener('keydown', e => {
+  if (FIXED || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (!XM) { if (k === 'escape' || k === ' ' || k === 'enter') { e.preventDefault(); enter(); } return; }
+  if (k === 'n') $('bn').click(); else if (k === 's') $('bs').click(); else if (k === 'r') $('br').click();
+});
+function tick(now) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(.1, (now - LAST) / 1000); LAST = now;
+  if (!XM) { const t = (now - T0) / 1000; if (t >= DUR) enter(); else { window.render(t); return; } }
+  if (EZ) { const k = sm((now - EZ.s) / 1000, 0, 1.2); O.dist = lerp(EZ.d0, EZ.d1, k); O.y = lerp(EZ.y0, EZ.y1, k); if (k >= 1) EZ = null; DIRTY = 1; }
+  if (O.spin) { O.az += dt * 3.5 * RAD; DIRTY = 1; }
+  if (XN !== XG) { XN = XG > XN ? Math.min(XG, XN + dt / 1.3) : Math.max(XG, XN - dt / 1.3); DIRTY = 1; }
+  if (DIRTY) { DIRTY = 0; window.render(0); }
+}
+
+document.fonts.ready.then(() => {
+  try {
+    resize(); layout(); window.render(0);
+    window.STATS = { address: ADDR, parts: n, objects: M.objects, buildings: M.buildings, roads: M.roads, streets: M.streets, parks: M.parks, walls, tris: NV / 3, heroH, labels: placed.length, tex: N,
+      poseA: [+PA.dist.toFixed(2), +PA.ty.toFixed(2)], poseB: [+PB.dist.toFixed(2), +PB.ty.toFixed(2)], flyTotal: Math.round(FTOT), flyLine: [+ms.toFixed(1), +SLOPE.toFixed(4)], fog: fq.map(v => +v.toFixed(4)) };
+    window.SKY = { O, enter, replay, night: v => { XG = XN = v ? 1 : 0; sync(); DIRTY = 1; }, state: () => ({ explore: XM, night: XN, dist: O.dist, az: O.az, el: O.el, y: O.y }) };
+    const q = new URLSearchParams(location.search);
+    if (q.has('t')) { FIXED = 1; FT = +q.get('t') || 0; document.body.classList.add('fx'); window.render(FT); }
+    else if (q.has('x')) { enter(1); if (q.get('x') === 'night') { XG = XN = 1; sync(); } requestAnimationFrame(tick); }
+    else { T0 = performance.now() - 900; requestAnimationFrame(tick); }
+    addEventListener('resize', () => { resize(); DIRTY = 1; if (FIXED) window.render(FT); });
+    window.READY = true;
+  } catch (e) { oops(e); }
+});
+} catch (e) { oops(e); }
+})();
+</script>
+</body></html>
