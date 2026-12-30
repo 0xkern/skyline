@@ -1,6 +1,6 @@
 ---
 name: skyline
-description: Turn one address, landmark or district name into an interactive 3D page of that place, built from OpenStreetMap data. The page plays a short film (the place is found, the buildings rise, night falls, a flight down the main street) and then hands the camera to the viewer. Use when the user names a place and wants a 3D neighbourhood, a 3D city block, a skyline, a 3D map of an address, or a page that shows a client where a property, venue or project stands. Also holds a ready page that puts a photo, a name or a countdown on the windows of a real city: use it when the user wants a picture, a face, a name or a message on a skyline.
+description: Turn one address, landmark or district name into an interactive 3D page of that place, built from OpenStreetMap data. The page plays a short film (the place is found, the buildings rise, night falls, a flight down the main street) and then hands the camera to the viewer. Use when the user names a place and wants a 3D neighbourhood, a 3D city block, a skyline, a 3D map of an address, or a page that shows a client where a property, venue or project stands. Also holds a ready page that puts a photo, a name or a countdown on the windows of a real city. Use it when the user wants a picture, a face, a name or a message on a skyline.
 ---
 
 # Skyline
