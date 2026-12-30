@@ -17,11 +17,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Map data
 
-This repository contains no map data. Every page the skill builds contains data downloaded at build time from OpenStreetMap:
+This repository contains no map data, only pictures made from it. Every page the skill builds contains data downloaded at build time from OpenStreetMap, and `my-city-screen.html` loads it in your browser:
 
 **Map data © OpenStreetMap contributors**, available under the Open Database License (ODbL). https://www.openstreetmap.org/copyright
 
-The credit line is printed on every page the skill builds. Keep it there when you share or host a page.
+The credit line is printed on every page the skill builds, on `my-city-screen.html` and on the pictures it saves. Keep it there when you share or host a page.
 
 Lookups go to the public Nominatim service and district downloads to a public Overpass API server. Both are free, shared services with usage policies:
 https://operations.osmfoundation.org/policies/nominatim/
+
+## Pictures in `docs/`
+
+- `burj-night.jpg`: a page built by the skill.
+- `photo-on-windows.jpg`: three views from `my-city-screen.html`. The portrait on the windows is an AI-made picture after *Girl with a Pearl Earring* by Johannes Vermeer (about 1665, public domain).

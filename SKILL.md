@@ -1,6 +1,6 @@
 ---
 name: skyline
-description: Turn one address, landmark or district name into an interactive 3D page of that place, built from OpenStreetMap data. The page plays a short film (the place is found, the buildings rise, night falls, a flight down the main street) and then hands the camera to the viewer. Use when the user names a place and wants a 3D neighbourhood, a 3D city block, a skyline, a 3D map of an address, or a page that shows a client where a property, venue or project stands.
+description: Turn one address, landmark or district name into an interactive 3D page of that place, built from OpenStreetMap data. The page plays a short film (the place is found, the buildings rise, night falls, a flight down the main street) and then hands the camera to the viewer. Use when the user names a place and wants a 3D neighbourhood, a 3D city block, a skyline, a 3D map of an address, or a page that shows a client where a property, venue or project stands. Also holds a ready page that puts a photo, a name or a countdown on the windows of a real city: use it when the user wants a picture, a face, a name or a message on a skyline.
 ---
 
 # Skyline
@@ -60,6 +60,16 @@ Give the PAGE path and offer to open it. Tell the user how it works:
 - add `?x=day` or `?x=night` to the page address to skip the film
 
 The whole output folder can be sent to someone or put on any static host. `index.html`, `three-kit.js` and `data.js` must stay together.
+
+## A photo, a name or a countdown on the windows
+
+Build nothing new for this: `<skill>/my-city-screen.html` already does it. It is one self-contained file. Copy it into the user's folder, open it in their browser and tell them:
+
+1. Type a landmark or a full address and press Build. A street name alone can land on any part of the street, so ask for a landmark or a house number.
+2. Choose a photo or type a name.
+3. **Fly away** moves off the one point where the picture works, **3, 2, 1** counts down, **Save picture** gives a PNG.
+
+It needs WebGL 2 and the internet for the map. The photo stays in the browser. Buildings without a height on the map get a guess there, and the page prints how many. If the map server is busy, wait a minute and press Build once more.
 
 ## Options
 

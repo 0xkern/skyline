@@ -8,7 +8,29 @@ One address, landmark or district name in. One folder out, with a page that open
 
 Everything on the page comes from OpenStreetMap. Nothing is drawn by hand.
 
-## Install
+There is a second page in here too: it puts your photo on the windows of your city. It needs no install, see right below.
+
+## Your photo on the windows of your city
+
+![One portrait on the windows of New York, seen from three places](docs/photo-on-windows.jpg)
+
+One window is one pixel. From one point in the sky the lit windows add up to your picture. Fly away from that point and they are just city lights again.
+
+1. Open [my-city-screen.html](my-city-screen.html), press the download button, then open the file in your browser.
+2. Type a landmark or a full address and press **Build**. The page loads the real buildings around it and tries 216 points in the sky.
+3. Choose a photo, or type a name.
+
+Then play with it:
+
+- **Fly away** moves you off the point until the picture falls apart. Drag to look around, double click to come back
+- **3, 2, 1** counts down on the windows
+- **Save picture** gives you a PNG
+
+Dense districts with tall buildings work best. With the same portrait, 84% of the picture landed on walls around Raffles Place in Singapore, 78% around the Empire State Building in New York and 52% on Gangnam-daero in Seoul (measured once each, December 2026).
+
+A street name alone can land on any part of the street. Use a landmark or a house number.
+
+## Install the skill
 
 macOS and Linux:
 
@@ -89,18 +111,22 @@ Read the HEIGHTS line before you show a page to anyone. Here more than half of t
 
 ## What it sends out
 
-Two requests per place, nothing else:
+The skill sends two requests per place, nothing else:
 
 1. the place text you typed, to `nominatim.openstreetmap.org` (the lookup)
 2. one bounding box, to a public Overpass API server (the district)
 
 Both answers are saved in the output folder and reused, so building the same place again sends nothing. If the map server is busy the script tries two public mirrors once each, then stops and tells you. It does not retry in a loop. Please keep it that way: these servers are free and shared.
 
-The page itself makes no network requests.
+The page it builds makes no network requests.
+
+`my-city-screen.html` asks the same free services from your browser each time you press Build: the place text goes to Nominatim, the point and a radius of 750 m go to an Overpass server (one mirror if the first is busy). Your photo and the name you type stay in the browser.
 
 ## Tested
 
 Built and opened for three places (Burj Khalifa in Dubai, the Eiffel Tower in Paris, 350 5th Ave in New York) on Windows with Python 3.13 and Chromium 153. Not tested on macOS, Linux, Safari or Firefox yet. If something breaks there, open an issue.
+
+`my-city-screen.html`: opened from the disk in Chrome on Windows and built for 17 cities. It needs WebGL 2. Not tested on phones, Safari or Firefox yet. Buildings without a height on the map get a guess, and the page prints how many.
 
 ## Licence and credits
 
